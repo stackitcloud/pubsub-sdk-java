@@ -17,6 +17,7 @@
 package cloud.stackit.pubsub.sdk.publisher
 
 import com.google.gson.Gson
+import com.google.gson.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -71,14 +72,12 @@ class PubSubPublisher @JvmOverloads constructor(
     /**
      * Publish messages to the topic.
      *
-     * @param messages List of messages to publish (max 100).
+     * @param messages List of messages to publish.
      */
     fun publish(messages: List<PublishMessage>) {
         require(messages.isNotEmpty()) { "Cannot publish an empty list of messages" }
-        require(messages.size <= 100) { "Maximum 100 messages per publish request" }
 
         publishCalls.incrementAndGet()
-        messagesSent.addAndGet(messages.size)
 
         val request = Request.Builder()
             .url("$baseDataplaneUrl/v1alpha/publish")
@@ -95,6 +94,8 @@ class PubSubPublisher @JvmOverloads constructor(
         if (statusCode != 204) {
             handleErrorResponse(statusCode, body)
         }
+
+        messagesSent.addAndGet(messages.size)
     }
 
     /**
@@ -155,15 +156,25 @@ class PubSubPublisher @JvmOverloads constructor(
         throw (lastException as? Exception) ?: throw lastException!!
     }
 
+    private fun extractErrorMessage(body: String): String {
+        return try {
+            val json = gson.fromJson(body, JsonObject::class.java)
+            json?.get("error")?.asString ?: body
+        } catch (_: Exception) {
+            body
+        }
+    }
+
     private fun handleErrorResponse(statusCode: Int, body: String): Nothing {
+        val message = extractErrorMessage(body)
         val error = when (statusCode) {
-            400 -> PubSubError.HttpError.BadRequest("Bad request: $body")
-            401 -> PubSubError.HttpError.Unauthorized("Unauthorized: $body")
-            403 -> PubSubError.HttpError.Forbidden("Forbidden: $body")
-            404 -> PubSubError.HttpError.NotFound("Not found: $body")
-            413 -> PubSubError.HttpError.PayloadTooLarge("Request body too large: $body")
-            in 500..599 -> PubSubError.HttpError.ServerError("Server error $statusCode: $body")
-            else -> PubSubError.HttpError.Unexpected("Unexpected error $statusCode: $body")
+            400 -> PubSubError.HttpError.BadRequest("Bad request: $message")
+            401 -> PubSubError.HttpError.Unauthorized("Unauthorized: $message")
+            403 -> PubSubError.HttpError.Forbidden("Forbidden: $message")
+            404 -> PubSubError.HttpError.NotFound("Not found: $message")
+            413 -> PubSubError.HttpError.PayloadTooLarge("Request body too large: $message")
+            in 500..599 -> PubSubError.HttpError.ServerError("Server error $statusCode: $message")
+            else -> PubSubError.HttpError.Unexpected("Unexpected error $statusCode: $message")
         }
         throw error
     }

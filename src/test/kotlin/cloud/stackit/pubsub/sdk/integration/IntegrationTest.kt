@@ -21,6 +21,7 @@ import cloud.stackit.pubsub.sdk.auth.StackitAuthProvider
 import cloud.stackit.pubsub.sdk.client.PubSubClient
 import cloud.stackit.pubsub.sdk.config.Environment
 import cloud.stackit.pubsub.sdk.config.Region
+import cloud.stackit.pubsub.sdk.errors.PubSubError
 import cloud.stackit.pubsub.sdk.models.Message
 import cloud.stackit.pubsub.sdk.models.PublishMessage
 import cloud.stackit.pubsub.sdk.retry.RetryConfig
@@ -538,5 +539,25 @@ class IntegrationTest {
         val testMessage = PublishMessage("aGVsbG8gd29ybGQ=")
         publisher.publish(listOf(testMessage))
         assertEquals(1, publisher.messagesSent.get())
+    }
+
+    @Test
+    @Order(7)
+    @Throws(Exception::class)
+    fun `publish too many messages throws bad request`() {
+        val client = PubSubClient(
+            topicId = UUID.fromString(topicId),
+            authConfig = authConfig,
+            region = Region.EU01,
+            environment = Environment.DEV
+        )
+
+        val publisher = client.getPublisher()
+        val messages = List(33) { PublishMessage("dGVzdA==") }
+        val thrown = assertThrows(PubSubError.HttpError.BadRequest::class.java) {
+            publisher.publish(messages)
+        }
+        assertTrue(thrown.message!!.contains("Too many messages"))
+        assertEquals(0, publisher.messagesSent.get())
     }
 }
