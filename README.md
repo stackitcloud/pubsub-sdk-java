@@ -97,7 +97,7 @@ fun main() {
 
 Both `PubSubPublisher` and `PubSubSubscriber` expose call counters: `publisher.messagesSent` / `.publishCalls` / `.purgeCalls`, `subscriber.pullCalls` / `.ackCalls` / `.nackCalls`.
 
-Other methods: `publisher.publishBatch(messages, batchSize = 100)`, `publisher.purgeTopic()`.
+Other methods: `publisher.purgeTopic()`.
 
 ## Errors
 
@@ -127,7 +127,6 @@ Standalone example programs demonstrating common patterns are in [`examples/`](e
 
 - `BasicExample.java` — publish/subscribe workflow
 - `ErrorHandlingExample.java` — error handling patterns
-- `BatchExample.java` — batch publishing
 - `PurgeExample.java` — topic purging
 - `RetryExample.java` — custom retry configuration
 

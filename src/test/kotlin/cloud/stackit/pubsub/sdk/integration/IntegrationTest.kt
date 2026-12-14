@@ -414,7 +414,7 @@ class IntegrationTest {
     @Test
     @Order(2)
     @Throws(Exception::class)
-    fun `publish batch and nack messages`() {
+    fun `publish multiple messages and nack`() {
         val client = PubSubClient(
             topicId = UUID.fromString(topicId),
             authConfig = authConfig,
@@ -434,8 +434,8 @@ class IntegrationTest {
             PublishMessage("bGFyZ2UtYmF0Y2gtbWVzc2FnZSAtICRp")
         }
 
-        publisher.publishBatch(allMessages, batchSize = 10)
-        assertEquals(2, publisher.publishCalls.get())
+        publisher.publish(allMessages)
+        assertEquals(1, publisher.publishCalls.get())
         assertEquals(20, publisher.messagesSent.get())
 
         Thread.sleep(2000)
