@@ -129,37 +129,6 @@ class TestPublisherPublish {
     }
 
     @Test
-    fun `publish batch splits messages`() {
-        val response = MockResponse()
-            .setResponseCode(204)
-
-        server.enqueue(response)
-        server.enqueue(response)
-        server.enqueue(response)
-
-        val publisher = PubSubPublisher(
-            topicId = UUID.randomUUID(),
-            baseDataplaneUrl = baseUrl,
-            authProvider = authProvider
-        )
-        val messages = List(5) { PublishMessage("dGVzdA==") }
-        publisher.publishBatch(messages, batchSize = 2)
-
-        assertEquals(5, publisher.messagesSent.get())
-        assertEquals(3, publisher.publishCalls.get())
-    }
-
-    @Test
-    fun `publish batch empty sends nothing`() {
-        val response = MockResponse()
-            .setResponseCode(204)
-
-        val publisher = createPublisher(response)
-        publisher.publishBatch(emptyList())
-        assertEquals(0, publisher.publishCalls.get())
-    }
-
-    @Test
     fun `publish 503 triggers retry then succeeds`() {
         val errorResponse = MockResponse()
             .setResponseCode(503)

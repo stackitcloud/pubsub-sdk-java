@@ -98,19 +98,6 @@ class PubSubPublisher @JvmOverloads constructor(
     }
 
     /**
-     * Publish messages in batches.
-     *
-     * @param messages All messages to publish.
-     * @param batchSize Maximum messages per batch (default: 100).
-     */
-    @JvmOverloads
-    fun publishBatch(messages: List<PublishMessage>, batchSize: Int = 100) {
-        messages.chunked(batchSize).forEach { batch ->
-            publish(batch)
-        }
-    }
-
-    /**
      * Purge all messages from the topic.
      */
     fun purgeTopic() {
