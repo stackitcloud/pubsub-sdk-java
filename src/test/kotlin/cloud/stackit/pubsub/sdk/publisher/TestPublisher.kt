@@ -227,6 +227,20 @@ class TestPublisherPublish {
         }
         assertTrue(thrown.message!!.contains("Unauthorized"))
     }
+
+    @Test
+    fun `publish 429 throws unexpected error`() {
+        val errorResponse = MockResponse()
+            .setResponseCode(429)
+            .addHeader("Content-Type", "application/json")
+            .setBody("""{"error":"Too Many Requests"}""")
+
+        val publisher = createPublisher(errorResponse)
+        val thrown = assertThrows(PubSubError.HttpError.Unexpected::class.java) {
+            publisher.publish(listOf(PublishMessage("dGVzdA==")))
+        }
+        assertTrue(thrown.message!!.contains("Too Many Requests"))
+    }
 }
 
 class TestPublisherPurge {
