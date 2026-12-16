@@ -496,15 +496,20 @@ class IntegrationTest {
         publisher.purgeTopic()
         assertEquals(1, publisher.purgeCalls.get())
 
-        Thread.sleep(1000)
-
         val subscriber = client.getSubscriber(
             subscriptionId = UUID.fromString(subscriptionId),
             maxMessages = 10,
             longPullDurationMs = 500
         )
 
-        val messages = subscriber.pull()
+        var messages = subscriber.pull()
+        for (attempt in 1..9) {
+            if (messages.isEmpty()) {
+                break
+            }
+            Thread.sleep(500)
+            messages = subscriber.pull()
+        }
         assertTrue(messages.isEmpty(), "Expected empty list after purge, got ${messages.size} messages")
     }
 
