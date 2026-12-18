@@ -98,7 +98,7 @@ class PubSubPublisher @JvmOverloads constructor(
     }
 
     /**
-     * Purge all messages from the topic.
+     * Schedule an asynchronous purge of all messages from the topic.
      */
     fun purgeTopic() {
         purgeCalls.incrementAndGet()
@@ -111,10 +111,10 @@ class PubSubPublisher @JvmOverloads constructor(
             .addHeader("Authorization", "Bearer ${authProvider.getToken()}")
             .build()
 
-        val (statusCode, _) = executeWithRetry(request)
+        val (statusCode, body) = executeWithRetry(request)
 
-        if (statusCode != 204) {
-            handleErrorResponse(statusCode, "")
+        if (statusCode != 202 && statusCode != 204) {
+            handleErrorResponse(statusCode, body)
         }
     }
 
@@ -127,7 +127,7 @@ class PubSubPublisher @JvmOverloads constructor(
                 val body = response.body?.string() ?: ""
                 val statusCode = response.code
 
-                if (statusCode == 200 || statusCode == 204) {
+                if (statusCode == 200 || statusCode == 202 || statusCode == 204) {
                     return statusCode to body
                 }
 
