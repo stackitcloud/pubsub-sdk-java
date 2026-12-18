@@ -493,11 +493,10 @@ class IntegrationTest {
         )
 
         val publisher = client.getPublisher()
-        val marker = UUID.randomUUID().toString().take(8)
-        val purgedTexts = (0..1).map { "purge-test-$marker-$it" }.toSet()
-        publisher.publish(purgedTexts.map {
-            PublishMessage(Base64.getEncoder().encodeToString(it.toByteArray(StandardCharsets.UTF_8)))
-        })
+        publisher.publish(listOf(
+            PublishMessage("aGVsbG8gd29ybGQ="),
+            PublishMessage("dGVzdCBtZXNzYWdl")
+        ))
 
         publisher.purgeTopic()
         assertEquals(1, publisher.purgeCalls.get())
