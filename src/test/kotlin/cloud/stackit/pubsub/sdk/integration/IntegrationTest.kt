@@ -510,19 +510,16 @@ class IntegrationTest {
 
         // Purge is asynchronous (202 Accepted), so poll briefly until cleared.
         // Pulled messages are nacked so the next pull sees them again instead of after the ack deadline.
-        var remaining: List<String> = emptyList()
+        var messages = subscriber.pull()
         for (attempt in 1..10) {
-            val messages = subscriber.pull()
-            if (messages.isNotEmpty()) {
-                subscriber.nack(messages.map { it.ackId })
-            }
-            remaining = messages.map { it.text }
-            if (remaining.isEmpty()) {
+            if (messages.isEmpty()) {
                 break
             }
+            subscriber.nack(messages.map { it.ackId })
             Thread.sleep(500)
+            messages = subscriber.pull()
         }
-        assertTrue(remaining.isEmpty(), "Expected purged messages to be gone, still got $remaining")
+        assertTrue(messages.isEmpty(), "Expected purged messages to be gone, still got ${messages.map { it.text }}")
     }
 
     @Test
