@@ -118,14 +118,19 @@ class TestPublisherPublish {
 
     @Test
     fun `publish too many messages throws`() {
-        val response = MockResponse()
-            .setResponseCode(204)
+        val errorResponse = MockResponse()
+            .setResponseCode(400)
+            .addHeader("Content-Type", "application/json")
+            .setBody("""{"error": "Too many messages: 33 exceeds maximum of 32"}""")
 
-        val publisher = createPublisher(response)
-        val messages = List(101) { PublishMessage("dGVzdA==") }
-        assertThrows(IllegalArgumentException::class.java) {
+        val publisher = createPublisher(errorResponse)
+        val messages = List(33) { PublishMessage("dGVzdA==") }
+        val thrown = assertThrows(PubSubError.HttpError.BadRequest::class.java) {
             publisher.publish(messages)
         }
+        assertTrue(thrown.message!!.contains("Too many messages"))
+        assertEquals(1, server.requestCount)
+        assertEquals(0, publisher.messagesSent.get())
     }
 
     @Test
