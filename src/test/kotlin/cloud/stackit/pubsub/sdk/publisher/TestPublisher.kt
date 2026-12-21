@@ -272,6 +272,17 @@ class TestPublisherPurge {
     @Test
     fun `purge topic succeeds`() {
         val response = MockResponse()
+            .setResponseCode(202)
+            .setBody("")
+
+        val publisher = createPublisher(response)
+        publisher.purgeTopic()
+        assertEquals(1, publisher.purgeCalls.get())
+    }
+
+    @Test
+    fun `purge topic accepts 204 for backwards compatibility`() {
+        val response = MockResponse()
             .setResponseCode(204)
             .setBody("")
 

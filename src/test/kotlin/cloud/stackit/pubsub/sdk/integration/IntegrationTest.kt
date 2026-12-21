@@ -493,10 +493,13 @@ class IntegrationTest {
         )
 
         val publisher = client.getPublisher()
+        publisher.publish(listOf(
+            PublishMessage("aGVsbG8gd29ybGQ="),
+            PublishMessage("dGVzdCBtZXNzYWdl")
+        ))
+
         publisher.purgeTopic()
         assertEquals(1, publisher.purgeCalls.get())
-
-        Thread.sleep(1000)
 
         val subscriber = client.getSubscriber(
             subscriptionId = UUID.fromString(subscriptionId),
@@ -504,8 +507,18 @@ class IntegrationTest {
             longPullDurationMs = 500
         )
 
-        val messages = subscriber.pull()
-        assertTrue(messages.isEmpty(), "Expected empty list after purge, got ${messages.size} messages")
+        // Purge is asynchronous (202 Accepted), so poll briefly until cleared.
+        // Pulled messages are nacked so the next pull sees them again instead of after the ack deadline.
+        var messages = subscriber.pull()
+        for (attempt in 1..10) {
+            if (messages.isEmpty()) {
+                break
+            }
+            subscriber.nack(messages.map { it.ackId })
+            Thread.sleep(500)
+            messages = subscriber.pull()
+        }
+        assertTrue(messages.isEmpty(), "Expected purged messages to be gone, still got ${messages.map { it.text }}")
     }
 
     @Test
